@@ -1,0 +1,581 @@
+openapi: 3.0.3
+info:
+  title: MavicFy Hospital & Healthcare Management API
+  version: 1.0.0
+  description: |
+    REST API for a multi-hospital healthcare management system. Most resources are
+    tenant-scoped via hospital paths, e.g., `/hospitals/{hospitalId}/patients`.
+
+servers:
+  - url: https://api.example.com/api/v1
+    description: Production
+  - url: https://staging.example.com/api/v1
+    description: Staging
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Auth
+  - name: Hospitals
+  - name: Departments
+  - name: Services
+  - name: Users
+  - name: RBAC
+  - name: Patients
+  - name: Appointments
+  - name: Visits
+  - name: Billing
+  - name: Inventory
+  - name: Pharmacy
+  - name: Lab
+  - name: Radiology
+  - name: Wards
+  - name: Documents
+  - name: Notifications
+  - name: Analytics
+  - name: Audit
+  - name: Settings
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login and issue token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                mfa_code: { type: string, nullable: true }
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string, example: bearer }
+                  user: { $ref: '#/components/schemas/User' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout and revoke token
+      responses:
+        '204': { description: Logged out }
+
+  /hospitals:
+    get:
+      tags: [Hospitals]
+      summary: List hospitals
+      parameters:
+        - $ref: '#/components/parameters/PaginationLimit'
+        - $ref: '#/components/parameters/PaginationPage'
+      responses:
+        '200':
+          description: Hospital list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Hospital' }
+    post:
+      tags: [Hospitals]
+      summary: Create hospital
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Hospital' }
+      responses:
+        '201': { description: Created }
+
+  /hospitals/{hospitalId}:
+    parameters:
+      - $ref: '#/components/parameters/HospitalId'
+    get:
+      tags: [Hospitals]
+      summary: Get hospital
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Hospital' }
+    put:
+      tags: [Hospitals]
+      summary: Update hospital
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Hospital' }
+      responses:
+        '200': { description: Updated }
+
+  /hospitals/{hospitalId}/departments:
+    parameters:
+      - $ref: '#/components/parameters/HospitalId'
+    get:
+      tags: [Departments]
+      summary: List departments
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Department' }
+    post:
+      tags: [Departments]
+      summary: Create department
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Department' }
+      responses:
+        '201': { description: Created }
+
+  /hospitals/{hospitalId}/services:
+    parameters:
+      - $ref: '#/components/parameters/HospitalId'
+    get:
+      tags: [Services]
+      summary: List services
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Service' }
+    post:
+      tags: [Services]
+      summary: Create service
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Service' }
+      responses:
+        '201': { description: Created }
+
+  /users:
+    get:
+      tags: [Users]
+      summary: List users (global admin only or tenant-filtered)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/User' }
+    post:
+      tags: [Users]
+      summary: Create user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserCreate' }
+      responses:
+        '201': { description: Created }
+
+  /roles:
+    get:
+      tags: [RBAC]
+      summary: List roles
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Role' }
+
+  /permissions:
+    get:
+      tags: [RBAC]
+      summary: List permissions
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Permission' }
+
+  /hospitals/{hospitalId}/patients:
+    parameters:
+      - $ref: '#/components/parameters/HospitalId'
+    get:
+      tags: [Patients]
+      summary: List patients
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Patient' }
+    post:
+      tags: [Patients]
+      summary: Register patient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatientCreate' }
+      responses:
+        '201': { description: Created }
+
+  /hospitals/{hospitalId}/patients/{patientId}:
+    parameters:
+      - $ref: '#/components/parameters/HospitalId'
+      - $ref: '#/components/parameters/PatientId'
+    get:
+      tags: [Patients]
+      summary: Get patient
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Patient' }
+    put:
+      tags: [Patients]
+      summary: Update patient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatientUpdate' }
+      responses:
+        '200': { description: Updated }
+
+  /hospitals/{hospitalId}/appointments:
+    parameters:
+      - $ref: '#/components/parameters/HospitalId'
+    get:
+      tags: [Appointments]
+      summary: List appointments
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Appointment' }
+    post:
+      tags: [Appointments]
+      summary: Create appointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AppointmentCreate' }
+      responses:
+        '201': { description: Created }
+
+  /hospitals/{hospitalId}/visits:
+    parameters:
+      - $ref: '#/components/parameters/HospitalId'
+    get:
+      tags: [Visits]
+      summary: List visits
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Visit' }
+    post:
+      tags: [Visits]
+      summary: Create visit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VisitCreate' }
+      responses:
+        '201': { description: Created }
+
+  /hospitals/{hospitalId}/invoices:
+    parameters:
+      - $ref: '#/components/parameters/HospitalId'
+    get:
+      tags: [Billing]
+      summary: List invoices
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Invoice' }
+    post:
+      tags: [Billing]
+      summary: Create invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvoiceCreate' }
+      responses:
+        '201': { description: Created }
+
+  /hospitals/{hospitalId}/payments:
+    parameters:
+      - $ref: '#/components/parameters/HospitalId'
+    post:
+      tags: [Billing]
+      summary: Record payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentCreate' }
+      responses:
+        '201': { description: Created }
+
+  /hospitals/{hospitalId}/documents:
+    parameters:
+      - $ref: '#/components/parameters/HospitalId'
+    post:
+      tags: [Documents]
+      summary: Upload document
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+                title: { type: string }
+                tags: { type: array, items: { type: string } }
+      responses:
+        '201': { description: Uploaded }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    HospitalId:
+      in: path
+      name: hospitalId
+      required: true
+      schema: { type: string }
+    PatientId:
+      in: path
+      name: patientId
+      required: true
+      schema: { type: string }
+    PaginationLimit:
+      in: query
+      name: limit
+      schema: { type: integer, minimum: 1, maximum: 200, default: 20 }
+    PaginationPage:
+      in: query
+      name: page
+      schema: { type: integer, minimum: 1, default: 1 }
+
+  schemas:
+    Hospital:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        code: { type: string }
+        address: { type: string }
+        phone: { type: string }
+        email: { type: string, format: email }
+        status: { type: string, enum: [active, archived] }
+        created_at: { type: string, format: date-time }
+
+    Department:
+      type: object
+      required: [id, hospital_id, name]
+      properties:
+        id: { type: string }
+        hospital_id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        created_at: { type: string, format: date-time }
+
+    Service:
+      type: object
+      required: [id, hospital_id, name]
+      properties:
+        id: { type: string }
+        hospital_id: { type: string }
+        department_id: { type: string }
+        name: { type: string }
+        price: { type: number }
+        status: { type: string, enum: [active, inactive] }
+
+    User:
+      type: object
+      required: [id, email]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        roles: { type: array, items: { $ref: '#/components/schemas/Role' } }
+
+    UserCreate:
+      type: object
+      required: [email, password]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+        hospital_ids: { type: array, items: { type: string } }
+        role_ids: { type: array, items: { type: string } }
+
+    Role:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+
+    Permission:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+
+    Patient:
+      type: object
+      required: [id, hospital_id, first_name, last_name]
+      properties:
+        id: { type: string }
+        hospital_id: { type: string }
+        first_name: { type: string }
+        last_name: { type: string }
+        dob: { type: string, format: date }
+        sex: { type: string, enum: [M, F, O] }
+        phone: { type: string }
+        email: { type: string, format: email }
+        address: { type: string }
+        insurance_number: { type: string }
+        created_at: { type: string, format: date-time }
+
+    PatientCreate:
+      allOf:
+        - $ref: '#/components/schemas/Patient'
+        - type: object
+          required: [first_name, last_name]
+
+    PatientUpdate:
+      type: object
+      properties:
+        first_name: { type: string }
+        last_name: { type: string }
+        phone: { type: string }
+        email: { type: string, format: email }
+        address: { type: string }
+
+    Appointment:
+      type: object
+      required: [id, hospital_id, patient_id, provider_id, start_at]
+      properties:
+        id: { type: string }
+        hospital_id: { type: string }
+        patient_id: { type: string }
+        provider_id: { type: string }
+        department_id: { type: string }
+        start_at: { type: string, format: date-time }
+        end_at: { type: string, format: date-time }
+        status: { type: string, enum: [booked, checked_in, completed, cancelled] }
+
+    AppointmentCreate:
+      allOf:
+        - $ref: '#/components/schemas/Appointment'
+        - type: object
+          required: [patient_id, provider_id, start_at]
+
+    Visit:
+      type: object
+      required: [id, hospital_id, patient_id, visit_date]
+      properties:
+        id: { type: string }
+        hospital_id: { type: string }
+        patient_id: { type: string }
+        visit_date: { type: string, format: date-time }
+        notes: { type: string }
+
+    VisitCreate:
+      allOf:
+        - $ref: '#/components/schemas/Visit'
+        - type: object
+          required: [patient_id, visit_date]
+
+    Invoice:
+      type: object
+      required: [id, hospital_id, patient_id, status]
+      properties:
+        id: { type: string }
+        hospital_id: { type: string }
+        patient_id: { type: string }
+        total_amount: { type: number }
+        status: { type: string, enum: [draft, issued, paid, void] }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              service_id: { type: string }
+              quantity: { type: number }
+              unit_price: { type: number }
+
+    InvoiceCreate:
+      allOf:
+        - $ref: '#/components/schemas/Invoice'
+        - type: object
+          required: [patient_id, items]
+
+    PaymentCreate:
+      type: object
+      required: [invoice_id, amount, method]
+      properties:
+        invoice_id: { type: string }
+        amount: { type: number }
+        method: { type: string, enum: [cash, card, transfer] }
+        reference: { type: string }
+
+    Document:
+      type: object
+      properties:
+        id: { type: string }
+        hospital_id: { type: string }
+        title: { type: string }
+        url: { type: string }
+        tags: { type: array, items: { type: string } }
+        created_at: { type: string, format: date-time }
+

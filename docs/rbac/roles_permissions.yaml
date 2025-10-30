@@ -1,0 +1,324 @@
+version: 1
+notes: |
+  RBAC policy defining roles and permission keys. Intended for libraries like
+  spatie/laravel-permission. Keys are grouped by domain. Enforce tenant scoping
+  (hospital_id) for all resource actions except global admin functions.
+
+permissions:
+  # Identity & Access
+  - auth.login
+  - auth.logout
+  - auth.refresh
+  - auth.mfa.setup
+  - auth.mfa.verify
+  - auth.password.reset
+  - auth.tokens.issue
+  - auth.tokens.revoke
+
+  # Tenancy & Hospitals
+  - hospitals.create
+  - hospitals.view
+  - hospitals.update
+  - hospitals.archive
+  - hospitals.settings.manage
+
+  # Departments & Services
+  - departments.create
+  - departments.view
+  - departments.update
+  - departments.archive
+  - services.create
+  - services.view
+  - services.update
+  - services.archive
+
+  # Users, Roles, Permissions
+  - users.create
+  - users.view
+  - users.update
+  - users.disable
+  - users.invite
+  - roles.create
+  - roles.view
+  - roles.update
+  - roles.delete
+  - permissions.view
+  - permissions.assign
+
+  # Patients & Visits
+  - patients.create
+  - patients.view
+  - patients.update
+  - patients.archive
+  - visits.create
+  - visits.view
+  - visits.update
+  - visits.close
+
+  # Appointments & Scheduling
+  - appointments.create
+  - appointments.view
+  - appointments.update
+  - appointments.cancel
+  - schedules.manage
+
+  # Clinical Orders
+  - orders.lab.create
+  - orders.lab.view
+  - orders.lab.update
+  - orders.lab.cancel
+  - orders.radiology.create
+  - orders.radiology.view
+  - orders.radiology.update
+  - orders.radiology.cancel
+
+  # Lab & Radiology Results
+  - lab.results.enter
+  - lab.results.view
+  - lab.results.release
+  - radiology.reports.enter
+  - radiology.reports.view
+  - radiology.reports.release
+
+  # Pharmacy & Prescriptions
+  - pharmacy.medicines.manage
+  - prescriptions.create
+  - prescriptions.view
+  - prescriptions.update
+  - prescriptions.dispense
+
+  # Billing & Accounts
+  - billing.invoices.create
+  - billing.invoices.view
+  - billing.invoices.update
+  - billing.invoices.void
+  - billing.payments.record
+  - billing.payments.view
+  - billing.refunds.issue
+  - accounts.ledger.view
+  - accounts.reports.view
+
+  # HR & Payroll
+  - staff.manage
+  - payroll.runs.create
+  - payroll.runs.view
+  - payroll.runs.approve
+  - payroll.payslips.view
+
+  # Inventory & Procurement
+  - inventory.items.manage
+  - inventory.stock.view
+  - inventory.stock.adjust
+  - procurement.vendors.manage
+  - procurement.purchases.create
+  - procurement.purchases.view
+  - procurement.purchases.receive
+
+  # Wards & Beds
+  - wards.manage
+  - beds.manage
+  - bed.assignments.create
+  - bed.assignments.view
+
+  # Documents & Files
+  - documents.upload
+  - documents.view
+  - documents.update
+  - documents.archive
+  - documents.share
+
+  # Notifications & Templates
+  - notifications.view
+  - notifications.send
+  - notifications.templates.manage
+
+  # Analytics & Reports
+  - analytics.dashboard.view
+  - analytics.export
+
+  # Settings & Configuration
+  - settings.general.manage
+  - settings.security.manage
+  - backups.run
+  - backups.restore
+
+  # Audit & Security
+  - audit.logs.view
+  - audit.logs.export
+  - security.ip_allowlist.manage
+  - security.api_keys.manage
+
+roles:
+  SuperAdmin:
+    description: Global system owner with all permissions, cross-tenant
+    grants: "*"
+
+  HospitalAdmin:
+    description: Tenant admin for a hospital; full management within hospital scope
+    grants:
+      - hospitals.view
+      - hospitals.update
+      - hospitals.settings.manage
+      - departments.*
+      - services.*
+      - users.*
+      - roles.*
+      - permissions.view
+      - permissions.assign
+      - patients.*
+      - visits.*
+      - appointments.*
+      - orders.*
+      - lab.results.*
+      - radiology.reports.*
+      - pharmacy.*
+      - billing.*
+      - accounts.*
+      - staff.*
+      - payroll.*
+      - inventory.*
+      - procurement.*
+      - wards.*
+      - beds.*
+      - bed.assignments.*
+      - documents.*
+      - notifications.*
+      - analytics.*
+      - settings.*
+      - backups.*
+      - audit.logs.*
+      - security.*
+
+  DepartmentHead:
+    description: Manages a department’s schedules, staff, and clinical operations
+    grants:
+      - departments.view
+      - schedules.manage
+      - staff.manage
+      - patients.view
+      - visits.view
+      - appointments.*
+      - orders.*
+      - lab.results.view
+      - radiology.reports.view
+      - documents.*
+      - analytics.dashboard.view
+
+  Doctor:
+    description: Clinical provider role
+    grants:
+      - patients.view
+      - visits.*
+      - appointments.*
+      - orders.lab.*
+      - orders.radiology.*
+      - lab.results.view
+      - radiology.reports.view
+      - prescriptions.create
+      - prescriptions.view
+      - documents.upload
+      - documents.view
+
+  Nurse:
+    description: Nursing role with patient interaction and visit documentation
+    grants:
+      - patients.view
+      - visits.create
+      - visits.update
+      - appointments.view
+      - documents.upload
+      - documents.view
+
+  Receptionist:
+    description: Front-desk role for registration and scheduling
+    grants:
+      - patients.create
+      - patients.view
+      - appointments.*
+      - documents.view
+      - notifications.send
+
+  Pharmacist:
+    description: Manages medicines and dispensing
+    grants:
+      - pharmacy.medicines.manage
+      - prescriptions.view
+      - prescriptions.dispense
+      - inventory.stock.view
+      - documents.view
+
+  LabTechnician:
+    description: Handles lab orders and results
+    grants:
+      - orders.lab.view
+      - lab.results.enter
+      - lab.results.release
+      - documents.view
+
+  Radiologist:
+    description: Handles imaging orders and reports
+    grants:
+      - orders.radiology.view
+      - radiology.reports.enter
+      - radiology.reports.release
+      - documents.view
+
+  Accountant:
+    description: Manages invoices, payments, and accounts
+    grants:
+      - billing.invoices.*
+      - billing.payments.*
+      - billing.refunds.issue
+      - accounts.ledger.view
+      - accounts.reports.view
+      - analytics.export
+
+  HRManager:
+    description: Manages staff records and HR workflows
+    grants:
+      - staff.manage
+      - payroll.runs.view
+      - payroll.payslips.view
+      - documents.view
+
+  PayrollOfficer:
+    description: Executes and approves payroll runs
+    grants:
+      - payroll.runs.create
+      - payroll.runs.view
+      - payroll.runs.approve
+      - payroll.payslips.view
+
+  InventoryManager:
+    description: Manages inventory and procurement
+    grants:
+      - inventory.items.manage
+      - inventory.stock.view
+      - inventory.stock.adjust
+      - procurement.vendors.manage
+      - procurement.purchases.*
+
+  ITSupport:
+    description: Supports configurations and backups
+    grants:
+      - settings.general.manage
+      - backups.run
+      - backups.restore
+      - audit.logs.view
+
+  Auditor:
+    description: Read-only access to audit logs and reports
+    grants:
+      - audit.logs.view
+      - audit.logs.export
+      - accounts.reports.view
+      - analytics.dashboard.view
+
+  Patient:
+    description: Portal access for personal health information and appointments
+    grants:
+      - auth.login
+      - patients.view
+      - appointments.view
+      - documents.view
+
