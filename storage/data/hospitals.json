@@ -1,1 +1,12 @@
-[]
+[
+    {
+        "id": "8956ab65-8e99-4fcd-93b1-89ce30f46734",
+        "name": "Bodycheck Ultrasound and IVF Clinc",
+        "code": "001",
+        "address": "7b, Yalinga Strt\nwuse 2",
+        "phone": "08033454006",
+        "email": "vgodwins90@gmail.com",
+        "status": "active",
+        "created_at": "2025-10-31T05:44:25+00:00"
+    }
+]

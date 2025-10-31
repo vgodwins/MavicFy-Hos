@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MavicFy Hospital Management</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="navbar">
+      <div class="brand">MavicFy HMS</div>
+      <nav class="nav">
+        <a :class="{active: currentView==='hospitals'}" href="#" @click.prevent="switchView('hospitals')">Hospitals</a>
+        <a :class="{active: currentView==='patients'}" href="#" @click.prevent="switchView('patients')">Patients</a>
+        <span class="divider"></span>
+        <a :class="{active: currentView==='modules_overview'}" href="#" @click.prevent="switchView('modules_overview')">More</a>
+      </nav>
+      <div class="role-select">
+        <label for="role">Role</label>
+        <select id="role" v-model="role" @change="onRoleChange">
+          <option>SuperAdmin</option>
+          <option>HospitalAdmin</option>
+          <option>Receptionist</option>
+          <option>Doctor</option>
+          <option>Nurse</option>
+          <option>Patient</option>
+        </select>
+      </div>
+    </header>
+
+    <main class="container">
+      <section v-if="currentView==='hospitals'">
+        <div class="section-header">
+          <h2>Hospitals</h2>
+          <button class="btn" @click="showHospitalForm=true">Add Hospital</button>
+        </div>
+        <div v-if="showHospitalForm" class="card">
+          <h3>{{ editingHospital ? 'Edit Hospital' : 'Add Hospital' }}</h3>
+          <div class="form-grid">
+            <label>Name<input v-model="hospitalForm.name" placeholder="Hospital name"></label>
+            <label>Code<input v-model="hospitalForm.code" placeholder="Code (optional)"></label>
+            <label>Phone<input v-model="hospitalForm.phone" placeholder="Phone"></label>
+            <label>Email<input v-model="hospitalForm.email" placeholder="Email"></label>
+            <label>Address<textarea v-model="hospitalForm.address" placeholder="Address"></textarea></label>
+          </div>
+          <div class="actions">
+            <button class="btn primary" @click="saveHospital">Save</button>
+            <button class="btn" @click="cancelHospital">Cancel</button>
+          </div>
+          <p class="muted">Write actions require appropriate role (SuperAdmin/HospitalAdmin).</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Code</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="h in hospitals" :key="h.id" @click="selectHospital(h)" :class="{selected: selectedHospital && selectedHospital.id===h.id}">
+                <td>{{ h.name }}</td>
+                <td>{{ h.code || '-' }}</td>
+                <td>{{ h.phone || '-' }}</td>
+                <td>{{ h.email || '-' }}</td>
+                <td>
+                  <button class="btn" @click.stop="editHospital(h)">Edit</button>
+                </td>
+              </tr>
+              <tr v-if="hospitals.length===0">
+                <td colspan="5" class="muted">No hospitals yet. Click "Add Hospital" to create one.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section v-if="currentView==='patients'">
+        <div class="section-header">
+          <h2>Patients</h2>
+          <div>
+            <label>Select Hospital:</label>
+            <select v-model="selectedHospitalId" @change="onHospitalChange">
+              <option :value="''">-- choose --</option>
+              <option v-for="h in hospitals" :key="h.id" :value="h.id">{{ h.name }}</option>
+            </select>
+            <button class="btn" :disabled="!selectedHospitalId" @click="showPatientForm=true">Add Patient</button>
+            <input type="file" accept=".csv" @change="onPatientsCsvFile($event)">
+            <button class="btn" :disabled="!selectedHospitalId || !patientsCsvFile" @click="importPatientsCsv">Import CSV</button>
+          </div>
+        </div>
+        <div v-if="showPatientForm" class="card">
+          <h3>{{ editingPatient ? 'Edit Patient' : 'Add Patient' }}</h3>
+          <div class="form-grid">
+            <label>First Name<input v-model="patientForm.first_name" placeholder="First name"></label>
+            <label>Last Name<input v-model="patientForm.last_name" placeholder="Last name"></label>
+            <label>DOB<input v-model="patientForm.dob" placeholder="YYYY-MM-DD"></label>
+            <label>Sex<input v-model="patientForm.sex" placeholder="M/F"></label>
+            <label>Phone<input v-model="patientForm.phone" placeholder="Phone"></label>
+            <label>Email<input v-model="patientForm.email" placeholder="Email"></label>
+            <label>Address<textarea v-model="patientForm.address" placeholder="Address"></textarea></label>
+          </div>
+          <div class="actions">
+            <button class="btn primary" @click="savePatient" :disabled="!selectedHospitalId">Save</button>
+            <button class="btn" @click="cancelPatient">Cancel</button>
+          </div>
+          <p class="muted">Write actions require appropriate role (Receptionist/Doctor/HospitalAdmin).</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>First Name</th>
+                <th>Last Name</th>
+                <th>DOB</th>
+                <th>Sex</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in patients" :key="p.id">
+                <td>{{ p.first_name }}</td>
+                <td>{{ p.last_name }}</td>
+                <td>{{ p.dob || '-' }}</td>
+                <td>{{ p.sex || '-' }}</td>
+                <td>
+                  <button class="btn" @click="editPatient(p)">Edit</button>
+                  <button class="btn" @click="openReferralForm(p)">Refer</button>
+                </td>
+              </tr>
+              <tr v-if="patients.length===0">
+                <td colspan="5" class="muted">No patients for selected hospital.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Referral form -->
+        <div v-if="showReferralForm" class="card">
+          <h3>Refer Patient</h3>
+          <div class="form-grid">
+            <label>Patient
+              <input :value="referralPatient ? (referralPatient.first_name + ' ' + referralPatient.last_name) : ''" disabled>
+            </label>
+            <label>Department
+              <select v-model="referralForm.department_id">
+                <option :value="''">-- choose --</option>
+                <option v-for="d in departmentsCache" :key="d.id" :value="d.id">{{ d.name }}</option>
+              </select>
+            </label>
+            <label>Reason
+              <input v-model="referralForm.reason" placeholder="Reason for referral">
+            </label>
+            <label>Report (optional)
+              <textarea v-model="referralForm.report" placeholder="Write initial notes or report"></textarea>
+            </label>
+          </div>
+          <div class="actions">
+            <button class="btn primary" :disabled="!selectedHospitalId || !referralForm.department_id" @click="saveReferral">Save Referral</button>
+            <button class="btn" @click="cancelReferral">Cancel</button>
+          </div>
+          <p class="muted">Doctors and HospitalAdmin can create referrals.</p>
+        </div>
+      </section>
+
+      <!-- Dynamic Modules View -->
+      <section v-if="currentView==='module'">
+        <div class="section-header">
+          <h2>{{ modules[currentModule].label }}</h2>
+          <div>
+            <template v-if="!modules[currentModule].global">
+              <label>Select Hospital:</label>
+              <select v-model="selectedHospitalId" @change="onHospitalChangeModule">
+                <option :value="''">-- choose --</option>
+                <option v-for="h in hospitals" :key="h.id" :value="h.id">{{ h.name }}</option>
+              </select>
+            </template>
+            <button class="btn" :disabled="!selectedHospitalId && !modules[currentModule].global" @click="newModuleItem">Add {{ modules[currentModule].label }}</button>
+            <template v-if="modules[currentModule].csvImport">
+              <input type="file" accept=".csv" @change="onModuleCsvFile($event)" />
+              <button class="btn" :disabled="!moduleCsvFile || (!selectedHospitalId && !modules[currentModule].global)" @click="importModuleCsv">Import CSV</button>
+            </template>
+          </div>
+        </div>
+
+        <div v-if="showModuleForm" class="card">
+          <h3>{{ editingModuleItem ? ('Edit ' + modules[currentModule].label) : ('Add ' + modules[currentModule].label) }}</h3>
+          <div class="form-grid">
+            <label v-for="f in modules[currentModule].fields" :key="f">{{ f }}
+              <input v-model="moduleForm[f]" :placeholder="f">
+            </label>
+          </div>
+          <div class="actions">
+            <button class="btn primary" @click="saveModuleItem" :disabled="!selectedHospitalId && !modules[currentModule].global">Save</button>
+            <button class="btn" @click="cancelModuleItem">Cancel</button>
+          </div>
+          <p class="muted">Write actions require appropriate role per module.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th v-for="f in modules[currentModule].fields" :key="f">{{ f }}</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in moduleItems" :key="item.id">
+                <td v-for="f in modules[currentModule].fields" :key="f">{{ item[f] || '-' }}</td>
+                <td>
+                  <button class="btn" @click="editModuleItem(item)">Edit</button>
+                  <button class="btn" v-if="currentModule==='payments'" @click="printPaymentReceipt(item)">Print Receipt</button>
+                </td>
+              </tr>
+              <tr v-if="moduleItems.length===0">
+                <td :colspan="modules[currentModule].fields.length + 1" class="muted">No {{ modules[currentModule].label }} found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Modules Overview (compact menu page) -->
+      <section v-if="currentView==='modules_overview'">
+        <div class="section-header">
+          <h2>Modules</h2>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <h3>Clinical</h3>
+            <div class="chip-list">
+              <button class="chip" @click="switchModule('appointments')">Appointments</button>
+              <button class="chip" @click="switchModule('prescriptions')">Prescriptions</button>
+              <button class="chip" @click="switchModule('lab_tests')">Lab Tests</button>
+              <button class="chip" @click="switchModule('radiology')">Radiology</button>
+              <button class="chip" @click="switchModule('documents')">Documents</button>
+              <button class="chip" @click="switchModule('referrals')">Referrals</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Finance</h3>
+            <div class="chip-list">
+              <button class="chip" @click="switchModule('invoices')">Invoices</button>
+              <button class="chip" @click="switchModule('payments')">Payments</button>
+              <button class="chip" @click="switchModule('accounts')">Accounts</button>
+              <button class="chip" @click="switchModule('incomes')">Income</button>
+              <button class="chip" @click="switchModule('expenditures')">Expenditures</button>
+              <button class="chip" @click="switchModule('salaries')">Salaries</button>
+              <button class="chip" @click="openPos">POS (Pharmacy)</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Administration</h3>
+            <div class="chip-list">
+              <button class="chip" @click="switchModule('staff')">Staff</button>
+              <button class="chip" @click="switchModule('inventory')">Inventory</button>
+              <button class="chip" @click="switchModule('vendors')">Vendors</button>
+              <button class="chip" @click="switchModule('purchases')">Purchases</button>
+              <button class="chip" @click="switchModule('wards')">Wards</button>
+              <button class="chip" @click="switchModule('beds')">Beds</button>
+              <button class="chip" @click="switchModule('notifications')">Notifications</button>
+              <button class="chip" @click="switchModule('settings')">Settings</button>
+              <button class="chip" @click="switchModule('departments')">Departments</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pharmacy POS -->
+      <section v-if="currentView==='pos'">
+        <div class="section-header">
+          <h2>Pharmacy POS</h2>
+          <div>
+            <label>Select Hospital:</label>
+            <select v-model="selectedHospitalId" @change="loadPosMedicines">
+              <option :value="''">-- choose --</option>
+              <option v-for="h in hospitals" :key="h.id" :value="h.id">{{ h.name }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="card">
+          <div class="form-grid">
+            <label>Scan Barcode
+              <input v-model="posScan" @keyup.enter="onPosScanEnter" placeholder="Scan barcode and press Enter">
+            </label>
+            <label>Search Medicine
+              <input v-model="posSearch" @input="onPosSearch" placeholder="Type to search by name">
+            </label>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <h3>Results</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Barcode</th>
+                    <th>Price</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="m in posResults" :key="m.id">
+                    <td>{{ m.name }}</td>
+                    <td>{{ m.barcode || '-' }}</td>
+                    <td>{{ m.price || 0 }}</td>
+                    <td><button class="btn" @click="addToCartFromMed(m)">Add</button></td>
+                  </tr>
+                  <tr v-if="posResults.length===0">
+                    <td colspan="4" class="muted">No matches</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Cart</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Barcode</th>
+                    <th>Qty</th>
+                    <th>Price</th>
+                    <th>Total</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="i in posCart" :key="i.barcode + i.name">
+                    <td>{{ i.name }}</td>
+                    <td>{{ i.barcode || '-' }}</td>
+                    <td>
+                      <button class="btn" @click="decCartItem(i)">-</button>
+                      {{ i.quantity }}
+                      <button class="btn" @click="incCartItem(i)">+</button>
+                    </td>
+                    <td>{{ i.price }}</td>
+                    <td>{{ (i.price * i.quantity).toFixed(2) }}</td>
+                    <td><button class="btn" @click="removeCartItem(i)">Remove</button></td>
+                  </tr>
+                  <tr v-if="posCart.length===0">
+                    <td colspan="6" class="muted">Cart is empty</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="kv" style="margin-top:8px">
+              <strong>Total:</strong>
+              <span>{{ cartTotal().toFixed(2) }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Checkout</h3>
+          <div class="form-grid">
+            <label>Customer Name
+              <input v-model="posPayment.customer_name" placeholder="Customer name (optional)">
+            </label>
+            <label>Method
+              <select v-model="posPayment.method">
+                <option>Cash</option>
+                <option>Card</option>
+                <option>Transfer</option>
+                <option>Mobile Money</option>
+              </select>
+            </label>
+            <label>Reference
+              <input v-model="posPayment.reference" placeholder="Reference (optional)">
+            </label>
+            <label>Notes
+              <input v-model="posPayment.notes" placeholder="Notes (optional)">
+            </label>
+          </div>
+          <div class="actions">
+            <button class="btn primary" @click="posCheckout">Checkout & Print Receipt</button>
+          </div>
+          <p class="muted">Cashier/Accountant/HospitalAdmin can checkout.</p>
+        </div>
+      </section>
+
+      <div v-if="message" class="message" :class="messageType">{{ message }}</div>
+    </main>
+  </div>
+
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/app.js"></script>
+</body>
+</html>
+
